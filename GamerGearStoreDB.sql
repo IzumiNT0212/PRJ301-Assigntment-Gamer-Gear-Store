@@ -1,27 +1,32 @@
 ﻿/*
-    GamerGearStoreDB_ProductCatalog_FIXED.sql
-    -----------------------------------------
-    SQL Server demo database for PRJ301 GamerGear Store.
+    GamerGearStoreDB_FINAL_ASSIGNMENT.sql
+    -------------------------------------
+    Final SQL Server database for the PRJ301 GamerGear Store assignment.
 
-    FIXES IN THIS VERSION
-    - 50 product descriptions now explain the actual product and its key use/features.
-    - Main images are assigned per exact color/model variant whenever the source page provides one.
-    - Incorrect sample items were corrected: Viper V3 Pro, QuadCast 2 White, SoloCast 2 Black.
-    - price remains the current sale price used by the existing Java code.
-    - originalPrice keeps the reference/list price.
-    - sourceUrl and imageSourceUrl are retained for audit and manual verification.
-    - External image URLs may change. For a final submission, download permitted images locally
-      and follow HUONG_DAN_ADD_ANH_SAN_PHAM_THU_CONG.txt.
-    - Prices and availability are demo snapshots and can change after the check date.
+    CONTENT
+    - 16 tables: 12 core models and 4 extended models.
+    - 3 roles and 6 demo users.
+    - BCrypt demo accounts (raw password: 123456).
+    - 8 categories, 12 brands and 50 products.
+    - 50 primary product images using direct HTTPS image URLs.
+    - Cart, address, voucher, order, payment, shipment, review and wishlist data.
+    - Indexes, constraints, dashboard views and final verification queries.
+
+    IMPORTANT
+    - This script DROPS and recreates GamerGearStoreDB.
+    - Execute the whole file once in Microsoft SQL Server Management Studio.
+    - The Java project should connect to databaseName=GamerGearStoreDB.
 */
 
--- IMPORTANT:
--- SQL data uses NVARCHAR and N'...' Unicode literals.
--- The display text "Â·" or "â‚«" is a JSP/HTTP encoding issue, not a SQL Server data issue.
--- Apply the included UTF8 display patch and use VND / ASCII hyphen in JSP output.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+GO
+
+-- Unicode data uses NVARCHAR and N'...' literals.
+-- Product prices are already the current selling prices; discountPercent is 0 to avoid double discounting in Java.
 
 -- =========================================================
--- PRJ301 Assignment - GamerGear Store Database
+-- PRJ301 FINAL ASSIGNMENT - GamerGear Store Database
 -- DBMS: Microsoft SQL Server
 -- Purpose: schema + sample data for JSP/Servlet/JPA demo
 -- Includes 16 tables: 12 main models + 4 extended models
@@ -60,9 +65,9 @@ CREATE TABLE tblUsers (
     userID INT IDENTITY(1,1) PRIMARY KEY,
     roleID INT NOT NULL,
     username NVARCHAR(50) NOT NULL UNIQUE,
-    email NVARCHAR(100) NOT NULL UNIQUE,
+    email NVARCHAR(150) NOT NULL UNIQUE,
     passwordHash NVARCHAR(255) NOT NULL,
-    fullName NVARCHAR(100) NOT NULL,
+    fullName NVARCHAR(150) NOT NULL,
     phone NVARCHAR(20),
     avatarUrl NVARCHAR(255),
     isEmailVerified BIT NOT NULL DEFAULT 0,
@@ -127,7 +132,14 @@ CREATE TABLE tblProducts (
     CONSTRAINT CK_Products_Price CHECK (price >= 0),
     CONSTRAINT CK_Products_OriginalPrice CHECK (originalPrice IS NULL OR originalPrice >= price),
     CONSTRAINT CK_Products_Discount CHECK (discountPercent >= 0 AND discountPercent <= 100),
-    CONSTRAINT CK_Products_Stock CHECK (stockQuantity >= 0)
+    CONSTRAINT CK_Products_Stock CHECK (stockQuantity >= 0),
+    CONSTRAINT CK_Products_VerifiedDiscount CHECK (
+        verifiedDiscountPercent IS NULL
+        OR verifiedDiscountPercent BETWEEN 0 AND 100
+    ),
+    CONSTRAINT CK_Products_Availability CHECK (
+        availabilityStatus IN (N'IN_STOCK', N'OUT_OF_STOCK', N'PRE_ORDER', N'DISCONTINUED')
+    )
 );
 GO
 
@@ -198,7 +210,11 @@ CREATE TABLE tblVouchers (
     isActive BIT NOT NULL DEFAULT 1,
     CONSTRAINT CK_Vouchers_Type CHECK (discountType IN ('PERCENT', 'AMOUNT')),
     CONSTRAINT CK_Vouchers_Value CHECK (discountValue >= 0),
-    CONSTRAINT CK_Vouchers_Quantity CHECK (quantity >= 0)
+    CONSTRAINT CK_Vouchers_Quantity CHECK (quantity >= 0),
+    CONSTRAINT CK_Vouchers_Date CHECK (endDate > startDate),
+    CONSTRAINT CK_Vouchers_Percent CHECK (
+        discountType <> 'PERCENT' OR discountValue <= 100
+    )
 );
 GO
 
@@ -219,7 +235,12 @@ CREATE TABLE tblOrders (
     CONSTRAINT FK_Orders_Users FOREIGN KEY (userID) REFERENCES tblUsers(userID),
     CONSTRAINT FK_Orders_Addresses FOREIGN KEY (addressID) REFERENCES tblAddresses(addressID),
     CONSTRAINT FK_Orders_Vouchers FOREIGN KEY (voucherID) REFERENCES tblVouchers(voucherID),
-    CONSTRAINT CK_Orders_Status CHECK (orderStatus IN ('PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED'))
+    CONSTRAINT CK_Orders_Status CHECK (
+        orderStatus IN ('PENDING', 'CONFIRMED', 'SHIPPING', 'COMPLETED', 'CANCELLED')
+    ),
+    CONSTRAINT CK_Orders_Amounts CHECK (
+        subtotal >= 0 AND discountAmount >= 0 AND shippingFee >= 0 AND totalAmount >= 0
+    )
 );
 GO
 
@@ -252,7 +273,10 @@ CREATE TABLE tblPayments (
     createdAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     CONSTRAINT FK_Payments_Orders FOREIGN KEY (orderID) REFERENCES tblOrders(orderID),
     CONSTRAINT CK_Payments_Method CHECK (paymentMethod IN ('COD', 'VNPAY')),
-    CONSTRAINT CK_Payments_Status CHECK (paymentStatus IN ('PENDING', 'PAID', 'FAILED', 'REFUNDED'))
+    CONSTRAINT CK_Payments_Status CHECK (
+        paymentStatus IN ('PENDING', 'PAID', 'FAILED', 'REFUNDED')
+    ),
+    CONSTRAINT CK_Payments_Amount CHECK (amount >= 0)
 );
 GO
 
@@ -266,7 +290,12 @@ CREATE TABLE tblShipments (
     deliveredDate DATETIME2 NULL,
     shippingNote NVARCHAR(500),
     CONSTRAINT FK_Shipments_Orders FOREIGN KEY (orderID) REFERENCES tblOrders(orderID),
-    CONSTRAINT CK_Shipments_Status CHECK (shipmentStatus IN ('PREPARING', 'SHIPPED', 'DELIVERED', 'CANCELLED'))
+    CONSTRAINT CK_Shipments_Status CHECK (
+        shipmentStatus IN ('PREPARING', 'SHIPPED', 'DELIVERED', 'CANCELLED')
+    ),
+    CONSTRAINT CK_Shipments_Dates CHECK (
+        deliveredDate IS NULL OR shippedDate IS NULL OR deliveredDate >= shippedDate
+    )
 );
 GO
 
@@ -274,10 +303,10 @@ CREATE TABLE tblReviews (
     reviewID INT IDENTITY(1,1) PRIMARY KEY,
     userID INT NOT NULL,
     productID INT NOT NULL,
-    orderID INT NULL,
+    orderID INT NOT NULL,
     rating INT NOT NULL,
     comment NVARCHAR(1000),
-    isApproved BIT NOT NULL DEFAULT 1,
+    isApproved BIT NOT NULL DEFAULT 0,
     createdAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     updatedAt DATETIME2 NULL,
     CONSTRAINT FK_Reviews_Users FOREIGN KEY (userID) REFERENCES tblUsers(userID),
@@ -298,15 +327,43 @@ CREATE TABLE tblWishlist (
 );
 GO
 
-CREATE INDEX IX_Products_Search ON tblProducts(productName, categoryID, brandID, price);
-CREATE INDEX IX_Orders_User_CreatedAt ON tblOrders(userID, createdAt DESC);
-CREATE INDEX IX_Reviews_Product ON tblReviews(productID, createdAt DESC);
-CREATE INDEX IX_Users_ResetToken ON tblUsers(resetToken);
-CREATE INDEX IX_Users_VerificationToken ON tblUsers(verificationToken);
-CREATE INDEX IX_Users_Role_Status ON tblUsers(roleID, status);
-CREATE INDEX IX_Products_Active_Featured ON tblProducts(isActive, isFeatured);
-CREATE INDEX IX_Orders_Status ON tblOrders(orderStatus);
-CREATE INDEX IX_Payments_Status ON tblPayments(paymentStatus);
+CREATE INDEX IX_Products_Search
+    ON tblProducts(productName, categoryID, brandID, price);
+
+CREATE INDEX IX_Products_Active_Featured
+    ON tblProducts(isActive, isFeatured);
+
+CREATE INDEX IX_Orders_User_CreatedAt
+    ON tblOrders(userID, createdAt DESC);
+
+CREATE INDEX IX_Orders_Status
+    ON tblOrders(orderStatus);
+
+CREATE INDEX IX_Reviews_Product
+    ON tblReviews(productID, createdAt DESC);
+
+CREATE INDEX IX_Users_ResetToken
+    ON tblUsers(resetToken);
+
+CREATE INDEX IX_Users_VerificationToken
+    ON tblUsers(verificationToken);
+
+CREATE INDEX IX_Users_Role_Status
+    ON tblUsers(roleID, status);
+
+CREATE INDEX IX_Payments_Status
+    ON tblPayments(paymentStatus);
+
+CREATE UNIQUE INDEX UX_ProductImages_OneMainImage
+    ON tblProductImages(productID)
+    WHERE isMain = 1;
+
+CREATE UNIQUE INDEX UX_Addresses_OneDefault
+    ON tblAddresses(userID)
+    WHERE isDefault = 1;
+
+CREATE UNIQUE INDEX UX_Reviews_User_Product_Order
+    ON tblReviews(userID, productID, orderID);
 GO
 
 -- =======================
@@ -398,12 +455,12 @@ VALUES
 (5, 2, N'Razer Gigantus V2 Large', N'Lót chuột Razer Gigantus V2 kích thước Large 450 x 400 x 3 mm. Bề mặt vải dệt tối ưu kiểm soát và đế cao su giúp pad bám chắc mặt bàn.', 690000.00, 0.00, 20, N'REAL-PAD-001', 0, N'https://product.hstatic.net/200000722513/product/lot-chuot-razer-gigantus-v2-large-666_2feb401d03c7477687570a956024dc2a_6eca58a00f414e8ea64df20755f71a2e_master.jpg', 690000.00, 0.00, N'GEARVN', N'https://gearvn.com/products/lot-chuot-razer-gigantus-v2-large', N'https://product.hstatic.net/200000722513/product/lot-chuot-razer-gigantus-v2-large-666_2feb401d03c7477687570a956024dc2a_6eca58a00f414e8ea64df20755f71a2e_master.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
 (5, 2, N'Razer Gigantus V2 Counter-Strike 2 Edition', N'Lót chuột Razer Gigantus V2 phiên bản Counter-Strike 2, kích thước Large 450 x 400 x 3 mm. Bề mặt vải hỗ trợ tracking ổn định và họa tiết CS2 tạo điểm nhấn cho setup.', 1120000.00, 0.00, 12, N'REAL-PAD-002', 0, N'https://cdn.hstatic.net/products/200000722513/gearvn-lot-chuot-razer-gigantus-v2-counter-strike-2-edition-1_b97f1e7396874a0f9fae1fbeb8636dce_master.png', 1190000.00, 5.88, N'GEARVN', N'https://gearvn.com/products/lot-chuot-razer-gigantus-v2-counter-strike-2-edition', N'https://cdn.hstatic.net/products/200000722513/gearvn-lot-chuot-razer-gigantus-v2-counter-strike-2-edition-1_b97f1e7396874a0f9fae1fbeb8636dce_master.png', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
 (5, 4, N'SteelSeries QcK Mini', N'Lót chuột SteelSeries QcK Mini kích thước 250 x 210 x 2 mm. Bề mặt vải micro-woven và đế cao su phù hợp bàn nhỏ, laptop hoặc nhu cầu di chuyển.', 170000.00, 0.00, 30, N'REAL-PAD-003', 0, N'https://product.hstatic.net/200000722513/product/9017_1_403877065bc54e3a9c5098fdfeb709ce_master.jpg', 250000.00, 32.00, N'GEARVN', N'https://gearvn.com/products/steelseries-qck-mini', N'https://product.hstatic.net/200000722513/product/9017_1_403877065bc54e3a9c5098fdfeb709ce_master.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1),
-(5, 4, N'SteelSeries QcK Heavy Large', N'Lót chuột SteelSeries QcK Heavy Large kích thước 450 x 400 x 6 mm. Bề mặt vải mịn, đế cao su dày và không gian rê chuột rộng cho game FPS.', 590000.00, 0.00, 22, N'REAL-PAD-004', 0, N'https://product.hstatic.net/200000722513/product/steelseries-qck-heavy-large-mousepad_bde9d02ef7174bd584d7d5549419c21c_master.jpg', 750000.00, 21.33, N'GEARVN', N'https://gearvn.com/products/steelseries-qck-heavy-mousepad', N'https://product.hstatic.net/200000722513/product/steelseries-qck-heavy-large-mousepad_bde9d02ef7174bd584d7d5549419c21c_master.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1),
+(5, 4, N'SteelSeries QcK Heavy Large', N'Lót chuột SteelSeries QcK Heavy Large kích thước 450 x 400 x 6 mm. Bề mặt vải mịn, đế cao su dày và không gian rê chuột rộng cho game FPS.', 590000.00, 0.00, 22, N'REAL-PAD-004', 0, N'https://cdn11.bigcommerce.com/s-ms4wz8cgi2/images/stencil/608x608/products/95260/22684/MOSSTEQCKHL__00881.1696667109.jpg?c=1', 750000.00, 21.33, N'GEARVN', N'https://gearvn.com/products/steelseries-qck-heavy-mousepad', N'https://cdn11.bigcommerce.com/s-ms4wz8cgi2/images/stencil/608x608/products/95260/22684/MOSSTEQCKHL__00881.1696667109.jpg?c=1', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1),
 (5, 4, N'SteelSeries QcK XXL', N'Lót chuột SteelSeries QcK XXL kích thước 900 x 400 x 4 mm. Pad phủ rộng cả bàn, bề mặt vải mịn và đế cao su chống trượt.', 890000.00, 0.00, 18, N'REAL-PAD-005', 0, N'https://product.hstatic.net/200000722513/product/azaudio-steelseries-qckxxl_fa15ce30c4824264a5635f0f42c51e99_master.jpg', 1090000.00, 18.35, N'GEARVN', N'https://gearvn.com/products/steelseries-qck-xxl', N'https://product.hstatic.net/200000722513/product/azaudio-steelseries-qckxxl_fa15ce30c4824264a5635f0f42c51e99_master.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
 (7, 9, N'Kingston NV2 1TB M.2 PCIe 4.0 NVMe', N'SSD Kingston NV2 dung lượng 1 TB, chuẩn M.2 2280 PCIe 4.0 NVMe. Phù hợp nâng cấp máy tính, laptop để tăng tốc khởi động hệ điều hành và tải game.', 1690000.00, 0.00, 18, N'REAL-SSD-001', 36, N'https://product.hstatic.net/200000722513/product/ktc-product-ssd-snv2s-1000g-3-lg_359789fb8cd44b7d923935579b504c0e_c763526c5f4844d9a0b8c17d50a90460_master.png', 1990000.00, 15.08, N'GEARVN', N'https://gearvn.com/products/ssd-kingston-nv2-1tb-m-2-pcie-nvme-gen4', N'https://product.hstatic.net/200000722513/product/ktc-product-ssd-snv2s-1000g-3-lg_359789fb8cd44b7d923935579b504c0e_c763526c5f4844d9a0b8c17d50a90460_master.png', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
-(7, 10, N'Samsung 990 PRO 1TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 1 TB, chuẩn M.2 PCIe 4.0 NVMe. Dòng hiệu năng cao phù hợp máy gaming, workstation và tác vụ cần tốc độ truy xuất lớn.', 3490000.00, 0.00, 10, N'REAL-SSD-002', 60, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', 4390000.00, 20.50, N'GEARVN', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-1tb-m-2-pcie-gen4-nvme-mz-v9p1t0bw', N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
-(7, 10, N'Samsung 990 PRO 2TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 2 TB, chuẩn M.2 PCIe 4.0 NVMe. Dung lượng lớn phù hợp cài nhiều game, phần mềm và dữ liệu dự án.', 6490000.00, 0.00, 8, N'REAL-SSD-003', 60, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', 7590000.00, 14.49, N'GEARVN', N'https://gearvn.com/products/ssd-samsung-990-pro-2tb-m-2-pcie-gen-4-nvme-mz-v9p2t0bw', N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
-(7, 10, N'Samsung 990 PRO 4TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 4 TB, chuẩn M.2 PCIe 4.0 NVMe. Lựa chọn dung lượng cao cho máy gaming, sáng tạo nội dung và workstation.', 21990000.00, 0.00, 5, N'REAL-SSD-004', 60, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', 24990000.00, 12.00, N'GEARVN', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-4tb-m2-pcie-gen4-nvme', N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1),
+(7, 10, N'Samsung 990 PRO 1TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 1 TB, chuẩn M.2 PCIe 4.0 NVMe. Dòng hiệu năng cao phù hợp máy gaming, workstation và tác vụ cần tốc độ truy xuất lớn.', 3490000.00, 0.00, 10, N'REAL-SSD-002', 60, N'https://multimedia.bbycastatic.ca/multimedia/products/500x500/166/16624/16624802.jpg', 4390000.00, 20.50, N'GEARVN', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-1tb-m-2-pcie-gen4-nvme-mz-v9p1t0bw', N'https://multimedia.bbycastatic.ca/multimedia/products/500x500/166/16624/16624802.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
+(7, 10, N'Samsung 990 PRO 2TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 2 TB, chuẩn M.2 PCIe 4.0 NVMe. Dung lượng lớn phù hợp cài nhiều game, phần mềm và dữ liệu dự án.', 6490000.00, 0.00, 8, N'REAL-SSD-003', 60, N'https://itg-direct.biz/uploads/NVMe_SSD/990%20PRO/2TB/MZ-V9P2T0BW_001_Front_Black_1600x1600.jpg', 7590000.00, 14.49, N'GEARVN', N'https://gearvn.com/products/ssd-samsung-990-pro-2tb-m-2-pcie-gen-4-nvme-mz-v9p2t0bw', N'https://itg-direct.biz/uploads/NVMe_SSD/990%20PRO/2TB/MZ-V9P2T0BW_001_Front_Black_1600x1600.jpg', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 1, 1),
+(7, 10, N'Samsung 990 PRO 4TB M.2 PCIe 4.0 NVMe', N'SSD Samsung 990 PRO dung lượng 4 TB, chuẩn M.2 PCIe 4.0 NVMe. Lựa chọn dung lượng cao cho máy gaming, sáng tạo nội dung và workstation.', 21990000.00, 0.00, 5, N'REAL-SSD-004', 60, N'https://product.hstatic.net/200000722513/product/vn-990pro-nvme-m2-ssd-mz-v9p4t0b__3__6be2da12adb145f0901041df2b0d723f_master.png', 24990000.00, 12.00, N'GEARVN', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-4tb-m2-pcie-gen4-nvme', N'https://product.hstatic.net/200000722513/product/vn-990pro-nvme-m2-ssd-mz-v9p4t0b__3__6be2da12adb145f0901041df2b0d723f_master.png', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1),
 (7, 10, N'Samsung T5 EVO Portable SSD 2TB', N'SSD di động Samsung T5 EVO dung lượng 2 TB, kết nối USB 3.2 Gen 1. Tốc độ đọc ghi tuần tự lên đến 460 MB/s, vỏ bọc chắc chắn và tiện mang theo.', 2990000.00, 0.00, 9, N'REAL-SSD-005', 36, N'https://product.hstatic.net/200000722513/product/vn-portable-ssd-t5-evo-mu-ph2t0s_8007858882c04bde80db2e9a9f820f82_master.png', 2990000.00, 0.00, N'GEARVN', N'https://gearvn.com/products/o-cung-di-dong-ssd-samsung-t5-evo-2tb-mu-ph2t0s-ww', N'https://product.hstatic.net/200000722513/product/vn-portable-ssd-t5-evo-mu-ph2t0s_8007858882c04bde80db2e9a9f820f82_master.png', '2026-07-12T00:00:00', N'IN_STOCK', N'DIRECT_PAGE', 0, 1);
 GO
 
@@ -452,12 +509,12 @@ VALUES
 (41, N'https://product.hstatic.net/200000722513/product/lot-chuot-razer-gigantus-v2-large-666_2feb401d03c7477687570a956024dc2a_6eca58a00f414e8ea64df20755f71a2e_master.jpg', N'https://gearvn.com/products/lot-chuot-razer-gigantus-v2-large', N'Razer Gigantus V2 Large - main image', 1, 1),
 (42, N'https://cdn.hstatic.net/products/200000722513/gearvn-lot-chuot-razer-gigantus-v2-counter-strike-2-edition-1_b97f1e7396874a0f9fae1fbeb8636dce_master.png', N'https://gearvn.com/products/lot-chuot-razer-gigantus-v2-counter-strike-2-edition', N'Razer Gigantus V2 Counter-Strike 2 Edition - main image', 1, 1),
 (43, N'https://product.hstatic.net/200000722513/product/9017_1_403877065bc54e3a9c5098fdfeb709ce_master.jpg', N'https://gearvn.com/products/steelseries-qck-mini', N'SteelSeries QcK Mini - main image', 1, 1),
-(44, N'https://product.hstatic.net/200000722513/product/steelseries-qck-heavy-large-mousepad_bde9d02ef7174bd584d7d5549419c21c_master.jpg', N'https://gearvn.com/products/steelseries-qck-heavy-mousepad', N'SteelSeries QcK Heavy Large - main image', 1, 1),
+(44, N'https://cdn11.bigcommerce.com/s-ms4wz8cgi2/images/stencil/608x608/products/95260/22684/MOSSTEQCKHL__00881.1696667109.jpg?c=1', N'https://gearvn.com/products/steelseries-qck-heavy-mousepad', N'SteelSeries QcK Heavy Large - main image', 1, 1),
 (45, N'https://product.hstatic.net/200000722513/product/azaudio-steelseries-qckxxl_fa15ce30c4824264a5635f0f42c51e99_master.jpg', N'https://gearvn.com/products/steelseries-qck-xxl', N'SteelSeries QcK XXL - main image', 1, 1),
 (46, N'https://product.hstatic.net/200000722513/product/ktc-product-ssd-snv2s-1000g-3-lg_359789fb8cd44b7d923935579b504c0e_c763526c5f4844d9a0b8c17d50a90460_master.png', N'https://gearvn.com/products/ssd-kingston-nv2-1tb-m-2-pcie-nvme-gen4', N'Kingston NV2 1TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
-(47, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-1tb-m-2-pcie-gen4-nvme-mz-v9p1t0bw', N'Samsung 990 PRO 1TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
-(48, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', N'https://gearvn.com/products/ssd-samsung-990-pro-2tb-m-2-pcie-gen-4-nvme-mz-v9p2t0bw', N'Samsung 990 PRO 2TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
-(49, N'https://images.samsung.com/is/image/samsung/p6pim/vn/mz-v9p1t0bw/gallery/vn-990-pro-nvme-m2-ssd-mz-v9p1t0bw-534259215?$650_519_PNG$', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-4tb-m2-pcie-gen4-nvme', N'Samsung 990 PRO 4TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
+(47, N'https://multimedia.bbycastatic.ca/multimedia/products/500x500/166/16624/16624802.jpg', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-1tb-m-2-pcie-gen4-nvme-mz-v9p1t0bw', N'Samsung 990 PRO 1TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
+(48, N'https://itg-direct.biz/uploads/NVMe_SSD/990%20PRO/2TB/MZ-V9P2T0BW_001_Front_Black_1600x1600.jpg', N'https://gearvn.com/products/ssd-samsung-990-pro-2tb-m-2-pcie-gen-4-nvme-mz-v9p2t0bw', N'Samsung 990 PRO 2TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
+(49, N'https://product.hstatic.net/200000722513/product/vn-990pro-nvme-m2-ssd-mz-v9p4t0b__3__6be2da12adb145f0901041df2b0d723f_master.png', N'https://gearvn.com/products/o-cung-ssd-samsung-990-pro-4tb-m2-pcie-gen4-nvme', N'Samsung 990 PRO 4TB M.2 PCIe 4.0 NVMe - main image', 1, 1),
 (50, N'https://product.hstatic.net/200000722513/product/vn-portable-ssd-t5-evo-mu-ph2t0s_8007858882c04bde80db2e9a9f820f82_master.png', N'https://gearvn.com/products/o-cung-di-dong-ssd-samsung-t5-evo-2tb-mu-ph2t0s-ww', N'Samsung T5 EVO Portable SSD 2TB - main image', 1, 1);
 GO
 
@@ -484,17 +541,32 @@ INSERT INTO tblCartItems(cartID, productID, quantity, unitPrice) VALUES
 GO
 
 INSERT INTO tblVouchers(code, description, discountType, discountValue, minOrderAmount, maxDiscountAmount, quantity, startDate, endDate) VALUES
-(N'WELCOME10', N'Giảm 10% cho khách hàng mới', N'PERCENT', 10.00, 500000.00, 300000.00, 100, '2026-01-01', '2026-12-31'),
-(N'GEAR50K', N'Giảm trực tiếp 50.000đ cho đơn từ 1.000.000đ', N'AMOUNT', 50000.00, 1000000.00, NULL, 200, '2026-01-01', '2026-12-31'),
-(N'FREESHIP', N'Hỗ trợ phí vận chuyển 30.000đ', N'AMOUNT', 30000.00, 300000.00, NULL, 300, '2026-01-01', '2026-12-31'),
-(N'VIP15', N'Giảm 15% tối đa 700.000đ cho đơn lớn', N'PERCENT', 15.00, 5000000.00, 700000.00, 50, '2026-01-01', '2026-12-31');
+(N'WELCOME10', N'Giảm 10% cho khách hàng mới', N'PERCENT', 10.00, 500000.00, 300000.00, 100, '2026-01-01', '2030-12-31'),
+(N'GEAR50K', N'Giảm trực tiếp 50.000đ cho đơn từ 1.000.000đ', N'AMOUNT', 50000.00, 1000000.00, NULL, 200, '2026-01-01', '2030-12-31'),
+(N'FREESHIP', N'Hỗ trợ phí vận chuyển 30.000đ', N'AMOUNT', 30000.00, 300000.00, NULL, 300, '2026-01-01', '2030-12-31'),
+(N'VIP15', N'Giảm 15% tối đa 700.000đ cho đơn lớn', N'PERCENT', 15.00, 5000000.00, 700000.00, 50, '2026-01-01', '2030-12-31');
 GO
 
-INSERT INTO tblOrders(orderNumber, userID, addressID, voucherID, orderStatus, subtotal, discountAmount, shippingFee, totalAmount, customerNote, createdAt) VALUES
-(N'GGS20260001', 3, 1, 1, N'COMPLETED', 6120000.00, 300000.00, 30000.00, 5850000.00, N'Giao giờ hành chính', '2026-06-01T10:00:00'),
-(N'GGS20260002', 4, 2, NULL, N'SHIPPING', 6430000.00, 0.00, 30000.00, 6460000.00, N'Gọi trước khi giao', '2026-06-05T14:30:00'),
-(N'GGS20260003', 5, 3, 2, N'PROCESSING', 8580000.00, 50000.00, 30000.00, 8560000.00, NULL, '2026-06-10T09:15:00'),
-(N'GGS20260004', 6, 4, NULL, N'PENDING_PAYMENT', 6490000.00, 0.00, 30000.00, 6520000.00, N'Thanh toán VNPay', '2026-06-12T19:20:00');
+INSERT INTO tblOrders(
+    orderNumber, userID, addressID, voucherID, orderStatus,
+    subtotal, discountAmount, shippingFee, totalAmount,
+    customerNote, createdAt
+) VALUES
+(N'GGS20260001', 3, 1, 1, N'COMPLETED',
+ 6120000.00, 300000.00, 30000.00, 5850000.00,
+ N'Giao giờ hành chính', '2026-06-01T10:00:00'),
+
+(N'GGS20260002', 4, 3, NULL, N'SHIPPING',
+ 6430000.00, 0.00, 30000.00, 6460000.00,
+ N'Gọi trước khi giao', '2026-06-05T14:30:00'),
+
+(N'GGS20260003', 5, 4, 2, N'CONFIRMED',
+ 7870000.00, 50000.00, 30000.00, 7850000.00,
+ NULL, '2026-06-10T09:15:00'),
+
+(N'GGS20260004', 6, 5, NULL, N'PENDING',
+ 6490000.00, 0.00, 30000.00, 6520000.00,
+ N'Thanh toán VNPay', '2026-06-12T19:20:00');
 GO
 
 INSERT INTO tblOrderDetails(orderID, productID, productName, quantity, unitPrice, discountPercent, lineTotal) VALUES
@@ -511,7 +583,7 @@ GO
 INSERT INTO tblPayments(orderID, paymentMethod, paymentStatus, amount, transactionCode, bankCode, paymentDate) VALUES
 (1, N'COD', N'PAID', 5850000.00, N'COD-GGS20260001', NULL, '2026-06-01T10:05:00'),
 (2, N'VNPAY', N'PAID', 6460000.00, N'VNPAY-20260605-0002', N'NCB', '2026-06-05T14:35:00'),
-(3, N'COD', N'PENDING', 8560000.00, N'COD-GGS20260003', NULL, NULL),
+(3, N'COD', N'PENDING', 7850000.00, N'COD-GGS20260003', NULL, NULL),
 (4, N'VNPAY', N'PENDING', 6520000.00, NULL, NULL, NULL);
 GO
 
@@ -550,7 +622,7 @@ SELECT
     p.originalPrice,
     p.discountPercent,
     p.verifiedDiscountPercent,
-    CAST(ROUND(p.price, 0) AS DECIMAL(18,2)) AS finalPrice,
+    CAST(ROUND(p.price - (p.price * p.discountPercent / 100.0), 0) AS DECIMAL(18,2)) AS finalPrice,
     p.stockQuantity,
     p.thumbnailUrl,
     p.sourceName,
@@ -575,21 +647,58 @@ GO
 
 CREATE VIEW vw_DashboardStats AS
 SELECT
-    (SELECT COUNT(*) FROM tblProducts WHERE isActive = 1) AS totalProducts,
-    (SELECT COUNT(*) FROM tblUsers WHERE roleID = 3 AND status = 'ACTIVE') AS totalCustomers,
-    (SELECT COUNT(*) FROM tblOrders) AS totalOrders,
-    (SELECT ISNULL(SUM(totalAmount), 0) FROM tblOrders WHERE orderStatus <> 'CANCELLED') AS totalRevenue;
+    (SELECT COUNT(*)
+     FROM tblProducts
+     WHERE isActive = 1) AS totalProducts,
+
+    (SELECT COUNT(*)
+     FROM tblUsers u
+     INNER JOIN tblRoles r ON r.roleID = u.roleID
+     WHERE r.roleName = N'Customer'
+       AND u.status = N'ACTIVE') AS totalCustomers,
+
+    (SELECT COUNT(*)
+     FROM tblOrders) AS totalOrders,
+
+    (SELECT ISNULL(SUM(totalAmount), 0)
+     FROM tblOrders
+     WHERE orderStatus = N'COMPLETED') AS totalRevenue;
 GO
 
--- Quick verification
-SELECT COUNT(*) AS ProductCount FROM tblProducts;
-SELECT COUNT(*) AS TableCountHint FROM sys.tables WHERE name LIKE 'tbl%';
-SELECT * FROM vw_DashboardStats;
+-- =========================================================
+-- Final verification
+-- Expected: 16 tables, 50 products, 50 main product images
+-- =========================================================
+SELECT COUNT(*) AS TotalTables
+FROM sys.tables
+WHERE name LIKE N'tbl%';
+
+SELECT COUNT(*) AS TotalProducts
+FROM tblProducts;
+
+SELECT COUNT(*) AS TotalMainImages
+FROM tblProductImages
+WHERE isMain = 1;
+
+SELECT COUNT(*) AS TotalUsers
+FROM tblUsers;
+
+SELECT COUNT(*) AS TotalOrders
+FROM tblOrders;
+
+SELECT sku, productName, thumbnailUrl
+FROM tblProducts
+WHERE sku IN (
+    N'REAL-SSD-002',
+    N'REAL-SSD-003',
+    N'REAL-SSD-004',
+    N'REAL-PAD-004'
+)
+ORDER BY sku;
+
+SELECT *
+FROM vw_DashboardStats;
 GO
 
-
--- Verification for the revised catalog
-SELECT COUNT(*) AS ProductCount FROM tblProducts; -- expected: 50
-SELECT dataQuality, COUNT(*) AS Quantity FROM tblProducts GROUP BY dataQuality;
-SELECT TOP 10 productName, price, originalPrice, sourceName, sourceUrl, thumbnailUrl, priceCheckedAt
-FROM tblProducts ORDER BY productID;
+PRINT N'GamerGearStoreDB final assignment database created successfully.';
+GO
