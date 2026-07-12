@@ -1,0 +1,2 @@
+package utils; import java.io.*; import java.util.*;
+public final class AppConfig{private static final Properties P=new Properties(); static{try(InputStream in=AppConfig.class.getClassLoader().getResourceAsStream("app.properties")){if(in!=null)P.load(in);}catch(Exception e){throw new ExceptionInInitializerError(e);}} private AppConfig(){} public static String get(String k){return P.getProperty(k,"").trim();} public static long getLong(String k,long d){try{return Long.parseLong(get(k));}catch(Exception e){return d;}}}
