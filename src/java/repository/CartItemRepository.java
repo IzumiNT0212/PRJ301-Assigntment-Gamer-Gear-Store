@@ -1,2 +1,0 @@
-package repository; import entity.*; import java.util.*; import javax.persistence.*; import utils.JpaUtil;
-public class CartItemRepository extends BaseRepository<CartItem>{ public CartItemRepository(){super(CartItem.class);} public CartItem findByCartProduct(int c,int p){EntityManager em=JpaUtil.getEntityManager();try{List<CartItem> r=em.createQuery("SELECT i FROM CartItem i WHERE i.cart.cartID=:c AND i.product.productID=:p",CartItem.class).setParameter("c",c).setParameter("p",p).getResultList();return r.isEmpty()?null:r.get(0);}finally{em.close();}} }

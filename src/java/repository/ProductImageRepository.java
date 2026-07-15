@@ -1,1 +1,0 @@
-package repository; import entity.ProductImage; public class ProductImageRepository extends BaseRepository<ProductImage> { public ProductImageRepository(){super(ProductImage.class);} }
