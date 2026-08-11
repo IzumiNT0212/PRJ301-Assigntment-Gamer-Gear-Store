@@ -1,0 +1,1 @@
+package utils; import java.security.*; import java.util.*; public final class TokenUtil{private TokenUtil(){} public static String random(){byte[]b=new byte[32];new SecureRandom().nextBytes(b);return Base64.getUrlEncoder().withoutPadding().encodeToString(b);} }

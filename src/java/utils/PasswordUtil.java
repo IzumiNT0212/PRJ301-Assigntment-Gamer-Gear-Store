@@ -1,0 +1,1 @@
+package utils; import org.mindrot.jbcrypt.BCrypt; public final class PasswordUtil{private PasswordUtil(){} public static String hash(String p){return BCrypt.hashpw(p,BCrypt.gensalt(10));} public static boolean verify(String p,String h){try{return p!=null&&h!=null&&BCrypt.checkpw(p,h);}catch(Exception e){return false;}}}

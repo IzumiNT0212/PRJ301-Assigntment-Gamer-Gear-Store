@@ -1,0 +1,1011 @@
+/* ==================================================
+   GamerGear Store - Dark theme for existing JSP code
+   Load this file AFTER bootstrap.min.css
+   ================================================== */
+
+:root {
+    --gg-bg: #0b0d0f;
+    --gg-surface: #131619;
+    --gg-surface-2: #191d22;
+    --gg-surface-3: #20252b;
+
+    --gg-border: #262c33;
+    --gg-border-hover: #3a444e;
+
+    --gg-text: #e9edf0;
+    --gg-muted: #97a1ac;
+
+    --gg-accent: #10b981;
+    --gg-accent-hover: #0da271;
+    --gg-accent-dark: #04140d;
+
+    --gg-danger: #f0616d;
+    --gg-warning: #e0a33c;
+
+    --gg-radius: 14px;
+    --gg-control-radius: 10px;
+
+    --gg-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.24);
+
+    --gg-transition:
+        160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==================================================
+   Base
+   ================================================== */
+
+html {
+    min-height: 100%;
+    background-color: var(--gg-bg);
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--gg-text);
+    background-color: var(--gg-bg);
+    font-family:
+        "Segoe UI Variable Display",
+        "Segoe UI",
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+main {
+    min-height: calc(100vh - 140px);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: var(--gg-text);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+p {
+    color: var(--gg-muted);
+}
+
+a {
+    color: var(--gg-accent);
+}
+
+a:hover {
+    color: #47dca8;
+}
+
+.text-muted {
+    color: var(--gg-muted) !important;
+}
+
+/* ==================================================
+   Container spacing
+   ================================================== */
+
+.container,
+.container-fluid {
+    position: relative;
+}
+
+main.container,
+main.container-fluid {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+
+/* ==================================================
+   Navbar
+   ================================================== */
+
+.navbar {
+    min-height: 66px;
+    padding-top: 0;
+    padding-bottom: 0;
+    background: rgba(11, 13, 15, 0.92) !important;
+    border-bottom: 1px solid var(--gg-border);
+    box-shadow: none;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.navbar.sticky-top,
+.navbar.fixed-top {
+    z-index: 1030;
+}
+
+.navbar-brand {
+    color: var(--gg-text) !important;
+    font-size: 1.18rem;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+}
+
+.navbar-brand:hover {
+    color: var(--gg-text) !important;
+}
+
+.navbar-nav .nav-link {
+    margin: 0 0.1rem;
+    padding: 0.48rem 0.72rem !important;
+    color: var(--gg-muted) !important;
+    font-size: 0.92rem;
+    border-radius: var(--gg-control-radius);
+    transition:
+        color var(--gg-transition),
+        background-color var(--gg-transition);
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    color: var(--gg-text) !important;
+    background-color: var(--gg-surface-2);
+}
+
+.navbar-toggler {
+    color: var(--gg-text);
+    border-color: var(--gg-border);
+}
+
+.navbar-toggler:focus {
+    box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+/* ==================================================
+   Hero
+   Giữ nguyên class: .hero
+   ================================================== */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 3.5rem;
+    color: var(--gg-text);
+    background:
+        radial-gradient(
+            circle at 88% 16%,
+            rgba(16, 185, 129, 0.2),
+            transparent 32%
+        ),
+        radial-gradient(
+            circle at 12% 90%,
+            rgba(37, 99, 235, 0.13),
+            transparent 34%
+        ),
+        linear-gradient(
+            135deg,
+            #111518 0%,
+            #151a1e 52%,
+            #101512 100%
+        );
+    border: 1px solid var(--gg-border);
+    border-radius: 20px;
+    box-shadow: var(--gg-shadow);
+}
+
+.hero::before {
+    position: absolute;
+    top: -110px;
+    right: -80px;
+    width: 320px;
+    height: 320px;
+    content: "";
+    background:
+        radial-gradient(
+            circle,
+            rgba(16, 185, 129, 0.12),
+            transparent 68%
+        );
+    pointer-events: none;
+}
+
+.hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+.hero h1,
+.hero h2 {
+    max-width: 780px;
+    margin-bottom: 1rem;
+    color: #ffffff;
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-weight: 720;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+
+.hero p {
+    max-width: 640px;
+    margin-bottom: 1.5rem;
+    color: #aab3bc;
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+/* ==================================================
+   Standard Bootstrap cards
+   ================================================== */
+
+.card {
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+    box-shadow: none;
+}
+
+.card-header {
+    padding: 1rem 1.25rem;
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+    border-bottom: 1px solid var(--gg-border);
+    border-radius:
+        var(--gg-radius)
+        var(--gg-radius)
+        0
+        0 !important;
+    font-weight: 600;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+.card-footer {
+    color: var(--gg-muted);
+    background-color: var(--gg-surface);
+    border-top: 1px solid var(--gg-border);
+}
+
+/* ==================================================
+   Product cards
+   Giữ nguyên class: .product-card
+   ================================================== */
+
+.product-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+    box-shadow: none;
+    transition:
+        transform var(--gg-transition),
+        border-color var(--gg-transition),
+        box-shadow var(--gg-transition);
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gg-border-hover);
+    box-shadow:
+        0 16px 36px rgba(0, 0, 0, 0.24);
+}
+
+.product-card > img,
+.product-card .card-img-top {
+    display: block;
+    width: 100%;
+    height: 220px;
+    padding: 1.1rem;
+    object-fit: contain;
+    background:
+        radial-gradient(
+            circle at 50% 42%,
+            #18201d,
+            #0f1316 68%
+        );
+    border-bottom: 1px solid var(--gg-border);
+    transition:
+        transform 220ms ease;
+}
+
+.product-card:hover > img,
+.product-card:hover .card-img-top {
+    transform: scale(1.025);
+}
+
+.product-card .card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 1.05rem 1.1rem;
+}
+
+.product-card .card-title {
+    display: -webkit-box;
+    min-height: 2.6em;
+    margin: 0;
+    overflow: hidden;
+    color: var(--gg-text);
+    font-size: 0.95rem;
+    font-weight: 620;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.product-card .card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--gg-muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.product-card .price,
+.price {
+    margin-top: auto;
+    padding-top: 0.45rem;
+    color: var(--gg-accent);
+    font-size: 1.05rem;
+    font-weight: 720;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dùng cho nút nằm cuối product card */
+.product-card .btn {
+    margin-top: 0.55rem;
+}
+
+/* ==================================================
+   Admin cards
+   Giữ nguyên class: .admin-card
+   ================================================== */
+
+.admin-card {
+    position: relative;
+    min-height: 128px;
+    overflow: hidden;
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+    transition:
+        transform var(--gg-transition),
+        border-color var(--gg-transition);
+}
+
+.admin-card::after {
+    position: absolute;
+    top: -70px;
+    right: -60px;
+    width: 160px;
+    height: 160px;
+    content: "";
+    background:
+        radial-gradient(
+            circle,
+            rgba(16, 185, 129, 0.12),
+            transparent 68%
+        );
+    pointer-events: none;
+}
+
+.admin-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--gg-border-hover);
+}
+
+.admin-card .card-body {
+    position: relative;
+    z-index: 1;
+}
+
+.admin-card p,
+.admin-card .text-muted {
+    margin-bottom: 0.35rem;
+    color: var(--gg-muted) !important;
+    font-size: 0.82rem;
+}
+
+.admin-card h2,
+.admin-card h3,
+.admin-card h4 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==================================================
+   Tables
+   Giữ nguyên class Bootstrap .table
+   ================================================== */
+
+.table-responsive {
+    overflow: hidden;
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 0;
+    color: var(--gg-text);
+    background-color: transparent;
+    border-color: var(--gg-border);
+    font-size: 0.91rem;
+}
+
+.table > :not(caption) > * > * {
+    color: var(--gg-text);
+    background-color: transparent;
+    border-bottom-color: var(--gg-border);
+    box-shadow: none;
+}
+
+.table thead th {
+    padding: 0.78rem 1rem;
+    color: var(--gg-muted);
+    background-color: var(--gg-surface-2);
+    border-bottom: 1px solid var(--gg-border);
+    font-size: 0.76rem;
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.table tbody td {
+    padding: 0.85rem 1rem;
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border-bottom: 1px solid var(--gg-border);
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table tbody tr:hover td {
+    background-color: var(--gg-surface-2);
+}
+
+.table-bordered {
+    border-color: var(--gg-border);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+    color: var(--gg-text);
+    background-color: rgba(255, 255, 255, 0.012);
+}
+
+/* ==================================================
+   Forms
+   ================================================== */
+
+.form-label,
+label {
+    color: var(--gg-text);
+    font-size: 0.87rem;
+    font-weight: 600;
+}
+
+.form-control,
+.form-select {
+    min-height: 42px;
+    color: var(--gg-text);
+    background-color: var(--gg-bg);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-control-radius);
+    font-size: 0.93rem;
+    transition:
+        border-color var(--gg-transition),
+        box-shadow var(--gg-transition),
+        background-color var(--gg-transition);
+}
+
+.form-control:hover,
+.form-select:hover {
+    border-color: #39424b;
+}
+
+.form-control:focus,
+.form-select:focus {
+    color: var(--gg-text);
+    background-color: var(--gg-bg);
+    border-color: var(--gg-accent);
+    box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.form-control::placeholder {
+    color: #68727c;
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled {
+    color: var(--gg-muted);
+    background-color: var(--gg-surface-2);
+    border-color: var(--gg-border);
+    opacity: 1;
+}
+
+textarea.form-control {
+    min-height: 110px;
+}
+
+.form-text {
+    color: var(--gg-muted);
+    font-size: 0.8rem;
+}
+
+.form-check-input {
+    background-color: var(--gg-bg);
+    border-color: var(--gg-border);
+}
+
+.form-check-input:checked {
+    background-color: var(--gg-accent);
+    border-color: var(--gg-accent);
+}
+
+.form-check-input:focus {
+    border-color: var(--gg-accent);
+    box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.required::after {
+    color: var(--gg-danger);
+    content: " *";
+}
+
+/* Select option trên Windows */
+.form-select option {
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+}
+
+/* ==================================================
+   Buttons
+   ================================================== */
+
+.btn {
+    padding: 0.52rem 0.9rem;
+    border-radius: var(--gg-control-radius);
+    font-size: 0.9rem;
+    font-weight: 620;
+    transition:
+        transform var(--gg-transition),
+        color var(--gg-transition),
+        background-color var(--gg-transition),
+        border-color var(--gg-transition),
+        box-shadow var(--gg-transition);
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: translateY(1px) scale(0.985);
+}
+
+.btn-primary {
+    color: var(--gg-accent-dark);
+    background-color: var(--gg-accent);
+    border-color: var(--gg-accent);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    color: var(--gg-accent-dark);
+    background-color: var(--gg-accent-hover);
+    border-color: var(--gg-accent-hover);
+    box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.btn-secondary {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+    border-color: var(--gg-border);
+}
+
+.btn-secondary:hover {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-3);
+    border-color: var(--gg-border-hover);
+}
+
+.btn-outline-primary {
+    color: var(--gg-accent);
+    background-color: transparent;
+    border-color: var(--gg-accent);
+}
+
+.btn-outline-primary:hover {
+    color: var(--gg-accent-dark);
+    background-color: var(--gg-accent);
+    border-color: var(--gg-accent);
+}
+
+.btn-outline-secondary {
+    color: var(--gg-text);
+    border-color: var(--gg-border);
+}
+
+.btn-outline-secondary:hover {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+    border-color: var(--gg-border-hover);
+}
+
+.btn-danger,
+.btn-outline-danger {
+    color: var(--gg-danger);
+    background-color: transparent;
+    border-color: #573038;
+}
+
+.btn-danger:hover,
+.btn-outline-danger:hover {
+    color: #ffffff;
+    background-color: #b83d49;
+    border-color: #b83d49;
+}
+
+/* ==================================================
+   Alerts
+   ================================================== */
+
+.alert {
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-control-radius);
+}
+
+.alert-success {
+    color: #57dfae;
+    background-color: rgba(16, 185, 129, 0.09);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.alert-danger {
+    color: #ff8b95;
+    background-color: rgba(240, 97, 109, 0.09);
+    border-color: rgba(240, 97, 109, 0.32);
+}
+
+.alert-warning {
+    color: #efbc62;
+    background-color: rgba(224, 163, 60, 0.09);
+    border-color: rgba(224, 163, 60, 0.3);
+}
+
+/* ==================================================
+   Badges
+   ================================================== */
+
+.badge {
+    padding: 0.34rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.bg-success {
+    color: #52daad !important;
+    background-color:
+        rgba(16, 185, 129, 0.12) !important;
+    border:
+        1px solid rgba(16, 185, 129, 0.3);
+}
+
+.bg-danger {
+    color: #ff8b95 !important;
+    background-color:
+        rgba(240, 97, 109, 0.1) !important;
+    border:
+        1px solid rgba(240, 97, 109, 0.3);
+}
+
+.bg-warning {
+    color: var(--gg-warning) !important;
+    background-color:
+        rgba(224, 163, 60, 0.1) !important;
+    border:
+        1px solid rgba(224, 163, 60, 0.3);
+}
+
+/* ==================================================
+   Pagination
+   ================================================== */
+
+.pagination {
+    gap: 0.3rem;
+}
+
+.page-link {
+    min-width: 38px;
+    color: var(--gg-muted);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-control-radius) !important;
+    text-align: center;
+}
+
+.page-link:hover {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+    border-color: var(--gg-border-hover);
+}
+
+.page-link:focus {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+    border-color: var(--gg-accent);
+    box-shadow:
+        0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.page-item.active .page-link {
+    color: var(--gg-accent-dark);
+    background-color: var(--gg-accent);
+    border-color: var(--gg-accent);
+}
+
+/* ==================================================
+   Dropdown
+   ================================================== */
+
+.dropdown-menu {
+    padding: 0.4rem;
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+    box-shadow: var(--gg-shadow);
+}
+
+.dropdown-item {
+    padding: 0.52rem 0.72rem;
+    color: var(--gg-text);
+    border-radius: var(--gg-control-radius);
+    font-size: 0.9rem;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    color: var(--gg-text);
+    background-color: var(--gg-surface-2);
+}
+
+.dropdown-divider {
+    border-color: var(--gg-border);
+}
+
+/* ==================================================
+   Modal
+   ================================================== */
+
+.modal-content {
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border: 1px solid var(--gg-border);
+    border-radius: var(--gg-radius);
+    box-shadow: var(--gg-shadow);
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--gg-border);
+}
+
+.btn-close {
+    filter: invert(1) grayscale(100%) brightness(180%);
+}
+
+/* ==================================================
+   List groups
+   ================================================== */
+
+.list-group-item {
+    color: var(--gg-text);
+    background-color: var(--gg-surface);
+    border-color: var(--gg-border);
+}
+
+.list-group-item:hover {
+    background-color: var(--gg-surface-2);
+}
+
+/* ==================================================
+   Footer
+   ================================================== */
+
+footer,
+.footer {
+    padding: 2rem 0;
+    color: var(--gg-muted);
+    background-color: var(--gg-bg);
+    border-top: 1px solid var(--gg-border);
+}
+
+footer a,
+.footer a {
+    color: var(--gg-muted);
+    text-decoration: none;
+}
+
+footer a:hover,
+.footer a:hover {
+    color: var(--gg-text);
+}
+
+/* ==================================================
+   Scrollbar
+   ================================================== */
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--gg-surface-3)
+        var(--gg-bg);
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background-color: var(--gg-bg);
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: var(--gg-surface-3);
+    border: 2px solid var(--gg-bg);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #37414a;
+}
+
+/* ==================================================
+   Responsive
+   ================================================== */
+
+@media (max-width: 991.98px) {
+    .navbar-collapse {
+        margin-top: 0.65rem;
+        padding: 0.65rem;
+        background-color: var(--gg-surface);
+        border: 1px solid var(--gg-border);
+        border-radius: var(--gg-radius);
+    }
+
+    .hero {
+        padding: 2.5rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    main.container,
+    main.container-fluid {
+        padding-top: 1.25rem;
+    }
+
+    .hero {
+        padding: 2rem 1.4rem;
+        border-radius: var(--gg-radius);
+    }
+
+    .hero h1,
+    .hero h2 {
+        font-size: 2rem;
+    }
+
+    .product-card > img,
+    .product-card .card-img-top {
+        height: 190px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Luôn để các ô input có nền trắng */
+input.form-control,
+input.form-control:hover,
+input.form-control:focus,
+input.form-control:active,
+textarea.form-control,
+select.form-select {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* Màu chữ gợi ý */
+input.form-control::placeholder,
+textarea.form-control::placeholder {
+    color: #6b7280 !important;
+}
+
+/* Hiệu ứng khi chọn vào ô */
+input.form-control:focus,
+textarea.form-control:focus,
+select.form-select:focus {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2) !important;
+}
+
+/* Ghi đè màu tự động điền của Chrome và Edge */
+input.form-control:-webkit-autofill,
+input.form-control:-webkit-autofill:hover,
+input.form-control:-webkit-autofill:focus,
+input.form-control:-webkit-autofill:active {
+    -webkit-text-fill-color: #111827 !important;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    caret-color: #111827;
+}
+
+/* ========================================
+   Fix Admin dropdown bị hero che
+   ======================================== */
+
+.navbar,
+.site-navbar {
+    position: relative;
+    z-index: 3000 !important;
+    overflow: visible !important;
+}
+
+.navbar .container,
+.navbar-collapse,
+.navbar-nav,
+.nav-item.dropdown {
+    overflow: visible !important;
+}
+
+.navbar .dropdown-menu {
+    z-index: 3100 !important;
+}
+
+/* Nội dung trang phải nằm thấp hơn navbar */
+main {
+    position: relative;
+    z-index: 0;
+}
+
+.hero {
+    position: relative;
+    z-index: 0;
+}

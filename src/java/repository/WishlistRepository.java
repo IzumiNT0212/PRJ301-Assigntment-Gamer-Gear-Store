@@ -1,0 +1,1 @@
+package repository; import entity.Wishlist; public class WishlistRepository extends BaseRepository<Wishlist> { public WishlistRepository(){super(Wishlist.class);} }

@@ -1,0 +1,2 @@
+<%@taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c"%>
+<c:set var="pageTitle" value="Reset password"/><%@include file="/common/header.jsp"%><div class="col-md-5 mx-auto"><h2>Reset password</h2><form method="post" action="MainController"><input type="hidden" name="action" value="reset"><input type="hidden" name="token" value="${token}"><input class="form-control mb-3" type="password" name="password" minlength="6" required><button class="btn btn-primary">Reset</button></form></div><%@include file="/common/footer.jsp"%>

@@ -1,0 +1,2 @@
+<%@taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c"%>
+<%@page contentType="text/html" pageEncoding="UTF-8"%><c:set var="pageTitle" value="Error 404"/><%@include file="/common/header.jsp"%><div class="text-center py-5"><h1>404</h1><p>Page not found</p><a href="MainController?action=home">Home</a></div><%@include file="/common/footer.jsp"%>

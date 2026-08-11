@@ -1,0 +1,1 @@
+package repository; import entity.Shipment; public class ShipmentRepository extends BaseRepository<Shipment> { public ShipmentRepository(){super(Shipment.class);} }

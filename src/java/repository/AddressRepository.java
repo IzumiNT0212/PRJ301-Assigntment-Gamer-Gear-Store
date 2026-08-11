@@ -1,0 +1,1 @@
+package repository; import entity.Address; public class AddressRepository extends BaseRepository<Address> { public AddressRepository(){super(Address.class);} }

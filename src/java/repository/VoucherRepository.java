@@ -1,0 +1,1 @@
+package repository; import entity.Voucher; public class VoucherRepository extends BaseRepository<Voucher> { public VoucherRepository(){super(Voucher.class);} }
